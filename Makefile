@@ -44,6 +44,16 @@ $(BUILD_DIR)/verify_branch_certificates: src/verify_branch_certificates.cpp | $(
 $(BUILD_DIR)/generate_cnf: src/generate_cnf.cpp src/ternary_cover.hpp | $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< -o $@
 
+$(BUILD_DIR)/slice_search: src/slice_search.cpp src/ternary_cover.hpp | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< -o $@
+
+.PHONY: replay-slices
+
+replay-slices: $(BUILD_DIR)/slice_search
+	$(BUILD_DIR)/slice_search data/reference_17_code.txt > $(BUILD_DIR)/slices.txt
+	cmp evidence/slices.txt $(BUILD_DIR)/slices.txt
+	$(PYTHON) tools/check_slice_search.py $(BUILD_DIR)/slices.txt
+
 test: all
 	PYTHON="$(PYTHON)" bash tests/test_cli.sh
 	$(PYTHON) -m unittest \
@@ -102,4 +112,4 @@ verify-release-assets:
 		--checksum-manifest $(RELEASE_DIR)/SHA256SUMS
 
 clean:
-	rm -f $(BINARIES)
+	rm -f $(BINARIES) $(BUILD_DIR)/slice_search $(BUILD_DIR)/slices.txt
